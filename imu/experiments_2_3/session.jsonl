@@ -1,0 +1,26 @@
+{"time": "2026-12-16T16:43:09.323639+13:00", "event": "initial", "baud": 9600, "settings": [607, 6, 2], "firmware_version": 18182, "host": "flmobile9"}
+{"time": "2026-12-16T16:43:10.247532+13:00", "event": "baud_probe", "case": "2B", "baud": 115200, "confirmed": true, "active_baud": 115200, "settings": [607, 6, 6]}
+{"time": "2026-12-16T16:43:10.261360+13:00", "event": "start", "case": "2B", "baud": 115200, "rate_hz": 10, "mask": 607, "target_s": 300, "file": "2b_usb_reads.csv"}
+{"time": "2026-12-16T16:44:10.275982+13:00", "event": "progress", "case": "2B", "elapsed_s": 60, "reads": 1801, "received_bytes": 46232}
+{"time": "2026-12-16T16:45:10.314583+13:00", "event": "progress", "case": "2B", "elapsed_s": 120, "reads": 3604, "received_bytes": 92509}
+{"time": "2026-12-16T16:46:10.351469+13:00", "event": "progress", "case": "2B", "elapsed_s": 180, "reads": 5407, "received_bytes": 138786}
+{"time": "2026-12-16T16:47:10.295421+13:00", "event": "progress", "case": "2B", "elapsed_s": 240, "reads": 7207, "received_bytes": 184986}
+{"time": "2026-12-16T16:48:10.294475+13:00", "event": "complete", "case": "2B", "elapsed_s": 300.00126411199926, "reads": 9009, "received_bytes": 231231, "reliable": true, "frames": 21021, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 10.009967341619596, "final_settings": [607, 6, 6]}
+{"time": "2026-12-16T16:48:11.126610+13:00", "event": "baud_probe", "case": "2C", "baud": 230400, "confirmed": true, "active_baud": 230400, "settings": [607, 6, 7]}
+{"time": "2026-12-16T16:48:11.134733+13:00", "event": "start", "case": "2C", "baud": 230400, "rate_hz": 10, "mask": 607, "target_s": 300, "file": "2c_usb_reads.csv"}
+{"time": "2026-12-16T16:49:11.177172+13:00", "event": "progress", "case": "2C", "elapsed_s": 60, "reads": 1803, "received_bytes": 46301}
+{"time": "2026-12-16T16:50:11.220209+13:00", "event": "progress", "case": "2C", "elapsed_s": 120, "reads": 3606, "received_bytes": 92578}
+{"time": "2026-12-16T16:51:11.158669+13:00", "event": "progress", "case": "2C", "elapsed_s": 180, "reads": 5406, "received_bytes": 138778}
+{"time": "2026-12-16T16:52:11.204359+13:00", "event": "progress", "case": "2C", "elapsed_s": 240, "reads": 7209, "received_bytes": 185055}
+{"time": "2026-12-16T16:53:11.162619+13:00", "event": "complete", "case": "2C", "elapsed_s": 300.0003863210004, "reads": 9007, "received_bytes": 231223, "reliable": true, "frames": 21020, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 10.006223205274797, "final_settings": [607, 6, 7]}
+{"time": "2026-12-16T16:53:11.992227+13:00", "event": "baud_probe", "case": "2D", "baud": 460800, "confirmed": true, "active_baud": 460800, "settings": [607, 6, 8]}
+{"time": "2026-12-16T16:53:12.001426+13:00", "event": "start", "case": "2D", "baud": 460800, "rate_hz": 10, "mask": 607, "target_s": 300, "file": "2d_usb_reads.csv"}
+{"time": "2026-12-16T16:54:12.091062+13:00", "event": "progress", "case": "2D", "elapsed_s": 60, "reads": 1704, "received_bytes": 46309}
+{"time": "2026-12-16T16:55:12.034214+13:00", "event": "progress", "case": "2D", "elapsed_s": 120, "reads": 3481, "received_bytes": 92509}
+{"time": "2026-12-16T16:56:12.081595+13:00", "event": "progress", "case": "2D", "elapsed_s": 180, "reads": 5231, "received_bytes": 138786}
+{"time": "2026-12-16T16:57:12.025341+13:00", "event": "progress", "case": "2D", "elapsed_s": 240, "reads": 6932, "received_bytes": 185018}
+{"time": "2026-12-16T16:58:12.026536+13:00", "event": "complete", "case": "2D", "elapsed_s": 300.00035539300006, "reads": 8642, "received_bytes": 231231, "reliable": true, "frames": 21021, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 10.009372927683609, "final_settings": [607, 6, 8]}
+{"time": "2026-12-16T16:58:12.846049+13:00", "event": "baud_probe", "case": "2E", "baud": 921600, "confirmed": true, "active_baud": 921600, "settings": [607, 6, 9]}
+{"time": "2026-12-16T16:58:12.850090+13:00", "event": "start", "case": "2E", "baud": 921600, "rate_hz": 10, "mask": 607, "target_s": 300, "file": "2e_usb_reads.csv"}
+{"time": "2026-12-16T16:59:12.911413+13:00", "event": "progress", "case": "2E", "elapsed_s": 60, "reads": 1746, "received_bytes": 46341}
+{"time": "2026-12-16T17:00:12.857388+13:00", "event": "progress", "case": "2E", "elapsed_s": 120, "reads": 3474, "received_bytes": 92509}

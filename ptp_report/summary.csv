@@ -1,0 +1,8 @@
+experiment,source,target_seconds,capture_seconds,scope,start_seconds,samples,mean_offset_ns,rms_offset_ns,std_dev_ns,p95_absolute_offset_ns,p99_absolute_offset_ns,max_absolute_offset_ns,sync_status,first_lock_seconds,sync_loss_count,sample_gap_count,median_sample_interval_seconds,unparsed_offset_lines
+"Router, idle network",,900,,,,,,,,,,,No log supplied,,,,,
+Direct Ethernet connection,,900,,,,,,,,,,,No log supplied,,,,,
+"Router, heavy network traffic",,900,,,,,,,,,,,No log supplied,,,,,
+"Router, extended operation",,3600,,,,,,,,,,,No log supplied,,,,,
+GNSS signal loss and recovery,,600,,,,,,,,,,,No log supplied,,,,,
+Unassigned capture,logs/ptp_router_test.log,,2176.117,full capture,0,2168,-3.544280442804428,152.23104951166945,152.18978451777605,107.0,131.32999999999993,3703,No loss observed,9.886,0,0,1.0,0
+Unassigned capture,logs/ptp_router_test.log,,2176.117,after startup window,30,2146,-0.1533084808946878,55.943783359294926,55.94357329543234,106.0,127.55000000000018,159,No loss observed,9.886,0,0,1.0,0
