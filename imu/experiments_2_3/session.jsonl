@@ -24,3 +24,20 @@
 {"time": "2026-12-16T16:58:12.850090+13:00", "event": "start", "case": "2E", "baud": 921600, "rate_hz": 10, "mask": 607, "target_s": 300, "file": "2e_usb_reads.csv"}
 {"time": "2026-12-16T16:59:12.911413+13:00", "event": "progress", "case": "2E", "elapsed_s": 60, "reads": 1746, "received_bytes": 46341}
 {"time": "2026-12-16T17:00:12.857388+13:00", "event": "progress", "case": "2E", "elapsed_s": 120, "reads": 3474, "received_bytes": 92509}
+{"time": "2026-12-16T17:01:12.903194+13:00", "event": "progress", "case": "2E", "elapsed_s": 180, "reads": 5217, "received_bytes": 138786}
+{"time": "2026-12-16T17:02:12.850743+13:00", "event": "progress", "case": "2E", "elapsed_s": 240, "reads": 6961, "received_bytes": 184986}
+{"time": "2026-12-16T17:03:12.873894+13:00", "event": "complete", "case": "2E", "elapsed_s": 300.0001612640008, "reads": 8718, "received_bytes": 231231, "reliable": true, "frames": 21021, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 10.009147941781476, "final_settings": [607, 6, 9]}
+{"time": "2026-12-16T17:03:12.873998+13:00", "event": "selected_baud", "baud": 921600}
+{"time": "2026-12-16T17:03:13.848100+13:00", "event": "start", "case": "3A", "baud": 921600, "rate_hz": 10, "mask": 7, "target_s": 120, "file": "3a_usb_reads.csv"}
+{"time": "2026-12-16T17:04:13.940356+13:00", "event": "progress", "case": "3A", "elapsed_s": 60, "reads": 1203, "received_bytes": 19865}
+{"time": "2026-12-16T17:05:13.860058+13:00", "event": "complete", "case": "3A", "elapsed_s": 120.00128397499975, "reads": 2402, "received_bytes": 39633, "reliable": true, "frames": 3603, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 10.009144337751883, "final_settings": [7, 6, 9]}
+{"time": "2026-12-16T17:05:14.023055+13:00", "event": "start", "case": "3B", "baud": 921600, "rate_hz": 50, "mask": 7, "target_s": 120, "file": "3b_usb_reads.csv"}
+{"time": "2026-12-16T17:06:14.028239+13:00", "event": "progress", "case": "3B", "elapsed_s": 60, "reads": 6007, "received_bytes": 99131}
+{"time": "2026-12-16T17:07:14.050634+13:00", "event": "complete", "case": "3B", "elapsed_s": 120.00013531399964, "reads": 12012, "received_bytes": 198198, "reliable": true, "frames": 18018, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 50.04769298611892, "final_settings": [7, 8, 9]}
+{"time": "2026-12-16T17:07:14.213436+13:00", "event": "start", "case": "3C", "baud": 921600, "rate_hz": 100, "mask": 7, "target_s": 120, "file": "3c_usb_reads.csv"}
+{"time": "2026-12-16T17:08:14.214417+13:00", "event": "progress", "case": "3C", "elapsed_s": 60, "reads": 12012, "received_bytes": 198198}
+{"time": "2026-12-16T17:09:14.263299+13:00", "event": "complete", "case": "3C", "elapsed_s": 120.0002809079997, "reads": 24021, "received_bytes": 396363, "reliable": true, "frames": 36033, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 100.09603634530372, "final_settings": [7, 9, 9]}
+{"time": "2026-12-16T17:09:14.423001+13:00", "event": "start", "case": "3D", "baud": 921600, "rate_hz": 200, "mask": 7, "target_s": 120, "file": "3d_usb_reads.csv"}
+{"time": "2026-12-16T17:10:14.426111+13:00", "event": "progress", "case": "3D", "elapsed_s": 60, "reads": 24023, "received_bytes": 396395}
+{"time": "2026-12-16T17:11:14.513683+13:00", "event": "complete", "case": "3D", "elapsed_s": 120.00024842600033, "reads": 48041, "received_bytes": 792725, "reliable": true, "frames": 72065, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 200.18517921951457, "final_settings": [7, 11, 9]}
+{"time": "2026-12-16T17:11:16.175999+13:00", "event": "restored", "baud": 9600, "settings": [607, 6, 2]}
