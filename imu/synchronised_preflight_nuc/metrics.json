@@ -1,0 +1,236 @@
+[
+  {
+    "case": "synchronised",
+    "baud": 921600,
+    "configured_hz": 200,
+    "mask": "0x0007",
+    "file": "usb_reads.csv",
+    "capture_s": 14.996500258,
+    "time_frame_hz": 200.20724826108048,
+    "bytes": 99099,
+    "valid_frames": 9009,
+    "complete_cycles": 3003,
+    "interior_incomplete_cycles": 0,
+    "unexpected_types": 0,
+    "leading_bytes": 0,
+    "trailing_bytes": 0,
+    "interior_skipped_bytes": 0,
+    "bad_checksum_candidates": 0,
+    "per_type": {
+      "50": {
+        "count": 3003,
+        "arrival_ms": {
+          "n": 3002,
+          "min": 1.69273,
+          "median": 4.996643499999999,
+          "p95": 5.15065785,
+          "p99": 6.039043119999987,
+          "max": 8.201952,
+          "mean": 4.994824156895403,
+          "sd": 0.3172399251276044
+        },
+        "jitter_ms": {
+          "n": 3002,
+          "min": 2.000000000279556e-06,
+          "median": 0.03740999999999994,
+          "p95": 0.25668149999999945,
+          "p99": 1.9203283799999926,
+          "max": 3.30727,
+          "mean": 0.10441317355096602,
+          "sd": 0.2996034458023483
+        }
+      },
+      "51": {
+        "count": 3003,
+        "arrival_ms": {
+          "n": 3002,
+          "min": 1.69273,
+          "median": 4.996643499999999,
+          "p95": 5.15065785,
+          "p99": 6.039043119999987,
+          "max": 8.201952,
+          "mean": 4.994824156895403,
+          "sd": 0.3172399251276044
+        },
+        "jitter_ms": {
+          "n": 3002,
+          "min": 2.000000000279556e-06,
+          "median": 0.03740999999999994,
+          "p95": 0.25668149999999945,
+          "p99": 1.9203283799999926,
+          "max": 3.30727,
+          "mean": 0.10441317355096602,
+          "sd": 0.2996034458023483
+        }
+      },
+      "52": {
+        "count": 3003,
+        "arrival_ms": {
+          "n": 3002,
+          "min": 2.181684,
+          "median": 4.9721695,
+          "p95": 5.2074802,
+          "p99": 5.859116089999999,
+          "max": 7.745073,
+          "mean": 4.994829011325783,
+          "sd": 0.2791584906678043
+        },
+        "jitter_ms": {
+          "n": 3002,
+          "min": 4.7000000000352316e-05,
+          "median": 0.0894784999999998,
+          "p95": 0.31170739999999986,
+          "p99": 1.3858242899999975,
+          "max": 2.818316,
+          "mean": 0.13883153364423717,
+          "sd": 0.24223045560197692
+        }
+      }
+    },
+    "packet_pairs": {
+      "50\u219251": {
+        "delay_ms": {
+          "n": 3003,
+          "min": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "sd": 0.0
+        },
+        "shared_read": 3003
+      },
+      "51\u219252": {
+        "delay_ms": {
+          "n": 3003,
+          "min": 0.0,
+          "median": 1.950626,
+          "p95": 2.1008653,
+          "p99": 2.74487502,
+          "max": 4.679351,
+          "mean": 1.9442814771894774,
+          "sd": 0.26467282006337345
+        },
+        "shared_read": 16
+      },
+      "52\u219250": {
+        "delay_ms": {
+          "n": 3002,
+          "min": 0.335245,
+          "median": 3.0470085,
+          "p95": 3.2069148499999995,
+          "p99": 4.071553659999987,
+          "max": 6.347124,
+          "mean": 3.050573944703531,
+          "sd": 0.29360717317416796
+        },
+        "shared_read": 0
+      }
+    },
+    "cycle_span_ms": {
+      "n": 3003,
+      "min": 0.0,
+      "median": 1.950626,
+      "p95": 2.1008653,
+      "p99": 2.74487502,
+      "max": 4.679351,
+      "mean": 1.9442814771894774,
+      "sd": 0.26467282006337345
+    },
+    "uart_serialization_ms": 0.3580729166666667,
+    "uart_first_to_last_ms": 0.2387152777777778,
+    "reads": 5990,
+    "read_sizes": {
+      "1": 2987,
+      "32": 2987,
+      "33": 16
+    },
+    "frames_per_read": {
+      "0": 0,
+      "1": 2987,
+      "2": 2987,
+      "3": 16
+    },
+    "frames_in_shared_reads_pct": 66.84426684426684,
+    "reads_per_complete_cycle": {
+      "1": 16,
+      "2": 2987
+    },
+    "clock": {
+      "invalid_time_fields": 0,
+      "steps_ms": {
+        "5": 3002
+      },
+      "expected_step_ms": 5,
+      "repeated_steps": 0,
+      "backward_steps": 0,
+      "irregular_steps": 0,
+      "extra_periods": 0,
+      "seconds": 14.994462119,
+      "elapsed_device_ms": 15010,
+      "lead_ms": 15.537881000000198,
+      "raw_ppm": 1049.7095109847087,
+      "monotonic_ppm": 1027.470352573001,
+      "block_raw_ppm": [],
+      "dates": {
+        "000000": 3003
+      },
+      "realtime_ppm": 1027.4739964164503
+    },
+    "host_realtime": {
+      "first_read_ns": 1797479036578532813,
+      "last_read_ns": 1797479051575367136,
+      "backward_reads": 0,
+      "max_realtime_monotonic_delta_change_ns": 23777
+    },
+    "ptp": {
+      "ptp4l": {
+        "samples": 15,
+        "servo_states": {
+          "s2": 15
+        },
+        "mean_offset_ns": 4.333333333333333,
+        "rms_offset_ns": 66.1457985564213,
+        "p95_absolute_offset_ns": 107.1,
+        "p99_absolute_offset_ns": 111.02,
+        "max_absolute_offset_ns": 112,
+        "summary_windows": 0,
+        "summary_window_rms_ns": {
+          "n": 0,
+          "min": null,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "mean": null,
+          "sd": null
+        },
+        "summary_max_absolute_offset_ns": null
+      },
+      "phc2sys": {
+        "samples": 15,
+        "servo_states": {
+          "s2": 15
+        },
+        "mean_offset_ns": 11.4,
+        "rms_offset_ns": 42.3391072177957,
+        "p95_absolute_offset_ns": 65.99999999999999,
+        "p99_absolute_offset_ns": 71.6,
+        "max_absolute_offset_ns": 73,
+        "summary_windows": 0,
+        "summary_window_rms_ns": {
+          "n": 0,
+          "min": null,
+          "median": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "mean": null,
+          "sd": null
+        },
+        "summary_max_absolute_offset_ns": null
+      }
+    }
+  }
+]

@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
-"""Run the WIT IMU baud and output-rate experiments on a Linux serial port."""
+"""Capture a stationary WIT IMU and its host's LinuxPTP journals."""
 
 import argparse
 import csv
 import json
+import math
 import os
 from pathlib import Path
 import select
 import signal
 import socket
 import struct
+import subprocess
 import time
 from datetime import datetime
 
 BAUD_CODES = {9600: 2, 115200: 6, 230400: 7, 460800: 8, 921600: 9}
 RATE_CODES = {10: 6, 50: 8, 100: 9, 200: 11}
 BASELINE = (0x025F, RATE_CODES[10], BAUD_CODES[9600])
-FAST_MASK = 0x0007
+CAPTURE_BAUD = 921600
+CAPTURE_HZ = 200
+CAPTURE_MASK = 0x0007
+CAPTURE_DIRECTORY = Path('imu/synchronised_capture')
+PTP_SERVICES = ('ptp4l', 'phc2sys')
 FRAME_SIZE = 11
 CLOCK_RAW = time.CLOCK_MONOTONIC_RAW
 
@@ -45,9 +51,10 @@ def receive(port, timeout):
         chunk = os.read(port.fileno(), 4096)
         raw_ns = time.clock_gettime_ns(CLOCK_RAW)
         host_ns = time.monotonic_ns()
+        realtime_ns = time.time_ns()
         if not chunk:
             raise OSError('USB serial endpoint closed')
-        return raw_ns, host_ns, chunk
+        return raw_ns, host_ns, realtime_ns, chunk
     return None
 
 
@@ -57,7 +64,8 @@ def read_for(port, seconds):
     while (remaining := stop - time.monotonic()) > 0:
         result = receive(port, remaining)
         if result is not None:
-            stream.extend(result[2])
+            _, _, _, chunk = result
+            stream.extend(chunk)
     return stream
 
 
@@ -74,7 +82,8 @@ def read_registers(port, address):
     while (remaining := timeout - time.monotonic()) > 0:
         result = receive(port, remaining)
         if result is not None:
-            stream.extend(result[2])
+            _, _, _, chunk = result
+            stream.extend(chunk)
             for _, frame in frames(stream):
                 if frame[1] == 0x5F:
                     return struct.unpack('<4H', frame[2:10])
@@ -128,35 +137,21 @@ def find_link(port, *preferred):
 
 
 def change_baud(port, baud):
-    previous = port.baudrate
-    before = settings(port)
-    if baud != previous:
+    if baud != port.baudrate:
         set_register(port, 0x04, BAUD_CODES[baud])
         select_baud(port, baud)
-    expected = (*before[:2], BAUD_CODES[baud])
-    try:
-        confirmed = settings(port) == expected and valid_cycles(port, expected[0], minimum=3)
-    except TimeoutError:
-        confirmed = False
-    if confirmed:
-        return True, expected
-    recovered = find_link(port, previous, baud)
-    if port.baudrate != previous:
-        set_register(port, 0x04, BAUD_CODES[previous])
-        select_baud(port, previous)
-        recovered = settings(port)
-    if recovered != before:
-        raise RuntimeError(f'Recovered configuration {recovered} differs from {before}')
-    return False, recovered
+        if settings(port)[2] != BAUD_CODES[baud]:
+            raise RuntimeError(f'Baud register did not confirm {baud:,} baud')
 
 
 def capture(port, path, seconds, report):
     reads = received = 0
     with path.open('x', newline='') as output:
         writer = csv.writer(output)
-        writer.writerow(('host_monotonic_raw_ns', 'host_monotonic_ns', 'bytes_hex'))
+        writer.writerow(('host_monotonic_raw_ns', 'host_monotonic_ns', 'host_realtime_ns', 'bytes_hex'))
         port.reset_input_buffer()
-        start = time.monotonic()
+        start_ns = time.monotonic_ns()
+        start = start_ns / 1e9
         stop = start + seconds
         last_rx = start
         next_report = start + 60
@@ -164,8 +159,8 @@ def capture(port, path, seconds, report):
             result = receive(port, min(remaining, 0.25))
             now = time.monotonic()
             if result is not None:
-                raw_ns, host_ns, data = result
-                writer.writerow((raw_ns, host_ns, data.hex()))
+                raw_ns, host_ns, realtime_ns, data = result
+                writer.writerow((raw_ns, host_ns, realtime_ns, data.hex()))
                 reads += 1
                 received += len(data)
                 last_rx = now
@@ -175,7 +170,9 @@ def capture(port, path, seconds, report):
                 output.flush()
                 report('progress', elapsed_s=round(now - start), reads=reads, received_bytes=received)
                 next_report += 60
-    return dict(elapsed_s=time.monotonic() - start, reads=reads, received_bytes=received)
+        end_ns = time.monotonic_ns()
+    return dict(elapsed_s=(end_ns - start_ns) / 1e9, reads=reads, received_bytes=received,
+                start_monotonic_ns=start_ns, end_monotonic_ns=end_ns)
 
 
 def screen_capture(path, mask, hz):
@@ -187,81 +184,120 @@ def screen_capture(path, mask, hz):
             last_ns = int(row['host_monotonic_raw_ns'])
             if first_ns is None:
                 first_ns = last_ns
-    decoded = list(frames(data))
     expected = packet_types(mask)
-    if not decoded:
+    count = order_errors = skipped = time_frames = missing = phase = 0
+    previous_offset = previous_clock = None
+    for offset, frame in frames(data):
+        kind = frame[1]
+        if previous_offset is None:
+            phase = expected.index(kind) if kind in expected else 0
+        else:
+            skipped += offset - previous_offset - FRAME_SIZE
+        order_errors += kind != expected[(count + phase) % len(expected)]
+        count += 1
+        previous_offset = offset
+        if kind == 0x50:
+            device_clock = clock_ms(frame)
+            if previous_clock is not None:
+                missing += (device_clock - previous_clock) % 86_400_000 != 1000 // hz
+            previous_clock = device_clock
+            time_frames += 1
+    if not count:
         return dict(reliable=False, frames=0, reason='no valid frames')
-    start_type = decoded[0][1][1]
-    phase = expected.index(start_type) if start_type in expected else 0
-    order_errors = sum(frame[1] != expected[(index + phase) % len(expected)]
-                       for index, (_, frame) in enumerate(decoded))
-    skipped = decoded[-1][0] - decoded[0][0] - (len(decoded) - 1) * FRAME_SIZE
-    times = [clock_ms(frame) for _, frame in decoded if frame[1] == 0x50]
-    missing = sum((end - start) % 86_400_000 != 1000 // hz for start, end in zip(times, times[1:]))
-    rate = (len(times) - 1) * 1e9 / (last_ns - first_ns) if len(times) > 1 and last_ns > first_ns else 0
+    rate = (time_frames - 1) * 1e9 / (last_ns - first_ns) if time_frames > 1 and last_ns > first_ns else 0
     reliable = not (order_errors or skipped or missing) and abs(rate - hz) <= hz * 0.01
-    return dict(reliable=reliable, frames=len(decoded), interior_skipped_bytes=skipped,
+    return dict(reliable=reliable, frames=count, interior_skipped_bytes=skipped,
                 order_errors=order_errors, irregular_time_steps=missing, approx_hz=rate)
 
 
-def run(port, output, rate_seconds, report):
-    initial = settings(port)
+def run(port, output, duration, report):
+    initial = find_link(port, port.baudrate, CAPTURE_BAUD)
+    initial_baud = port.baudrate
     version = read_registers(port, 0x2E)[0]
-    report('initial', baud=port.baudrate, settings=initial, firmware_version=version, host=socket.gethostname())
-    if initial != BASELINE or version != 0x4706:
-        raise RuntimeError('Connected unit settings or firmware differ from the Experiment 1 baseline')
+    report('initial', baud=initial_baud, settings=initial, firmware_version=version, host=socket.gethostname())
+    if version != 0x4706:
+        raise RuntimeError('Connected unit firmware differs from the verified WIT IMU firmware')
 
-    def record(case, hz, mask, duration):
-        path = output / f'{case.lower()}_usb_reads.csv'
-        expected = (mask, RATE_CODES[hz], BAUD_CODES[port.baudrate])
+    case = 'synchronised'
+    path = output / 'usb_reads.csv'
+    expected = (CAPTURE_MASK, RATE_CODES[CAPTURE_HZ], BAUD_CODES[CAPTURE_BAUD])
+    try:
+        change_baud(port, CAPTURE_BAUD)
+        if initial[0] != expected[0]:
+            set_register(port, 0x02, expected[0])
+        if initial[1] != expected[1]:
+            set_register(port, 0x03, expected[1])
         if settings(port) != expected:
-            raise RuntimeError(f'{case} configuration did not match {expected}')
-        report('start', case=case, baud=port.baudrate, rate_hz=hz, mask=mask, target_s=duration, file=path.name)
+            raise RuntimeError(f'Capture register readback did not match {expected}')
+        if not valid_cycles(port, CAPTURE_MASK, minimum=3):
+            raise RuntimeError('Expected three consecutive checksum-valid time, acceleration and gyroscope cycles')
+        report('start', case=case, baud=CAPTURE_BAUD, rate_hz=CAPTURE_HZ, mask=CAPTURE_MASK,
+               target_s=duration, file=path.name)
 
         def progress(event, **details):
             report(event, case=case, **details)
 
         stats = capture(port, path, duration, progress)
         after = settings(port)
-        verdict = screen_capture(path, mask, hz)
+        verdict = screen_capture(path, CAPTURE_MASK, CAPTURE_HZ)
         if after != expected:
             verdict['reliable'] = False
         report('complete', case=case, **stats, **verdict, final_settings=after)
-        return verdict['reliable']
-
-    best_baud = 9600
-    try:
-        for case, baud in zip(('2B', '2C', '2D', '2E'), tuple(BAUD_CODES)[1:], strict=True):
-            passed, current = change_baud(port, baud)
-            report('baud_probe', case=case, baud=baud, confirmed=passed, active_baud=port.baudrate, settings=current)
-            if passed and record(case, hz=10, mask=BASELINE[0], duration=300):
-                best_baud = baud
-
-        report('selected_baud', baud=best_baud)
-        available, _ = change_baud(port, best_baud)
-        if not available:
-            raise RuntimeError(f'Could not reselect {best_baud:,} baud for the output-rate sweep')
-        set_register(port, 0x02, FAST_MASK)
-        for case, hz in zip(('3A', '3B', '3C', '3D'), RATE_CODES, strict=True):
-            if hz * len(packet_types(FAST_MASK)) * FRAME_SIZE * 10 > best_baud:
-                report('rate_skipped', case=case, rate_hz=hz, baud=best_baud, reason='exceeds 8N1 wire capacity')
-                continue
-            set_register(port, 0x03, RATE_CODES[hz])
-            current = settings(port)
-            if current != (FAST_MASK, RATE_CODES[hz], BAUD_CODES[best_baud]):
-                report('rate_skipped', case=case, rate_hz=hz, baud=best_baud, reason='register readback differed', settings=current)
-                continue
-            record(case, hz, FAST_MASK, duration=rate_seconds)
     finally:
-        current = find_link(port, port.baudrate, 9600)
+        current = find_link(port, port.baudrate, initial_baud, CAPTURE_BAUD)
         if current[1] != initial[1]:
             set_register(port, 0x03, initial[1])
         if current[0] != initial[0]:
             set_register(port, 0x02, initial[0])
-        passed, restored = change_baud(port, 9600)
-        if not passed or restored != initial:
-            raise RuntimeError(f'Baseline restoration failed, active settings {restored}')
+        change_baud(port, initial_baud)
+        restored = settings(port)
+        if restored != initial or not valid_cycles(port, initial[0], minimum=3):
+            raise RuntimeError(f'Configuration restoration failed, active settings {restored}, expected {initial}')
         report('restored', baud=port.baudrate, settings=restored)
+
+
+def journal_command(service):
+    return ['journalctl', '--boot', '--no-pager', '--quiet', '--output=json', '--unit', f'{service}.service']
+
+
+def check_ptp(output, report):
+    cursors = {}
+    for service in PTP_SERVICES:
+        status = subprocess.run(['systemctl', '--no-pager', '--full', 'status', f'{service}.service'],
+                                capture_output=True, text=True, timeout=10)
+        status_path = output / f'{service}_status.txt'
+        status_path.write_text(status.stdout + status.stderr)
+        recent = subprocess.run([*journal_command(service), '--lines=20'],
+                                capture_output=True, text=True, timeout=10)
+        recent_path = output / f'{service}_recent.jsonl'
+        recent_path.write_text(recent.stdout)
+        entries = recent.stdout.splitlines()
+        if status.returncode == 0 and recent.returncode == 0 and entries:
+            cursors[service] = json.loads(entries[-1])['__CURSOR']
+        report('ptp_preflight', service=service, active=status.returncode == 0, journal_entries=len(entries),
+               status_file=status_path.name, journal_file=recent_path.name, journal_error=recent.stderr.strip())
+    if len(cursors) != len(PTP_SERVICES):
+        raise RuntimeError('Both PTP services must be active and have readable journal entries on this boot')
+    return cursors
+
+
+def export_ptp(output, cursors, report):
+    failed = []
+    for service, cursor in cursors.items():
+        path = output / f'{service}.jsonl'
+        partial = path.with_suffix('.jsonl.partial')
+        try:
+            with partial.open('x') as log:
+                subprocess.run([*journal_command(service), '--after-cursor', cursor],
+                               stdout=log, stderr=subprocess.PIPE, text=True, timeout=30, check=True)
+            partial.rename(path)
+        except (OSError, subprocess.SubprocessError) as error:
+            failed.append(service)
+            detail = error.stderr if isinstance(error, subprocess.CalledProcessError) else str(error)
+            report('ptp_export_failed', service=service, file=partial.name, error=detail)
+        else:
+            report('ptp_exported', service=service, file=path.name)
+    return failed
 
 
 def stop_run(signum, _):
@@ -269,15 +305,16 @@ def stop_run(signum, _):
 
 
 def main():
-    import serial
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', default='/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0')
-    parser.add_argument('--output', type=Path, default=Path('imu/experiments_2_3'))
-    parser.add_argument('--rate-seconds', type=int, default=120)
+    parser.add_argument('--output', type=Path, default=CAPTURE_DIRECTORY, help='new capture directory')
+    parser.add_argument('--duration', type=float, default=3600, help='capture duration in seconds (default: 3600)')
     args = parser.parse_args()
-    if args.rate_seconds <= 0:
-        parser.error('--rate-seconds must be positive')
+    if not math.isfinite(args.duration) or args.duration <= 0:
+        parser.error('--duration must be finite and positive')
+
+    import serial
+
     signal.signal(signal.SIGTERM, stop_run)
     args.output.mkdir()
     with (args.output / 'session.jsonl').open('x', buffering=1) as log:
@@ -286,8 +323,14 @@ def main():
             print(record, file=log)
             print(record, flush=True)
 
+        cursors = check_ptp(args.output, report)
         with serial.Serial(args.port, baudrate=9600, timeout=0, write_timeout=1, exclusive=True) as port:
-            run(port, args.output, args.rate_seconds, report)
+            try:
+                run(port, args.output, args.duration, report)
+            finally:
+                failed = export_ptp(args.output, cursors, report)
+        if failed:
+            raise RuntimeError(f'Could not export PTP journals for {", ".join(failed)}')
 
 
 if __name__ == '__main__':

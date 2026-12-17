@@ -1,0 +1,8 @@
+{"time": "2026-12-17T16:43:54.763557+13:00", "event": "ptp_preflight", "service": "ptp4l", "active": true, "journal_entries": 20, "status_file": "ptp4l_status.txt", "journal_file": "ptp4l_recent.jsonl", "journal_error": ""}
+{"time": "2026-12-17T16:43:54.781446+13:00", "event": "ptp_preflight", "service": "phc2sys", "active": true, "journal_entries": 20, "status_file": "phc2sys_status.txt", "journal_file": "phc2sys_recent.jsonl", "journal_error": ""}
+{"time": "2026-12-17T16:43:55.462582+13:00", "event": "initial", "baud": 9600, "settings": [607, 6, 2], "firmware_version": 18182, "host": "fu-13"}
+{"time": "2026-12-17T16:43:56.577184+13:00", "event": "start", "case": "synchronised", "baud": 921600, "rate_hz": 200, "mask": 7, "target_s": 15.0, "file": "usb_reads.csv"}
+{"time": "2026-12-17T16:44:11.599808+13:00", "event": "complete", "case": "synchronised", "elapsed_s": 15.000188646, "reads": 5990, "received_bytes": 99099, "start_monotonic_ns": 3149791879972, "end_monotonic_ns": 3164792068618, "reliable": true, "frames": 9009, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 200.18003856590204, "final_settings": [7, 11, 9]}
+{"time": "2026-12-17T16:44:13.392338+13:00", "event": "restored", "baud": 9600, "settings": [607, 6, 2]}
+{"time": "2026-12-17T16:44:13.398082+13:00", "event": "ptp_exported", "service": "ptp4l", "file": "ptp4l.jsonl"}
+{"time": "2026-12-17T16:44:13.402081+13:00", "event": "ptp_exported", "service": "phc2sys", "file": "phc2sys.jsonl"}

@@ -1,0 +1,10 @@
+case,distribution,value,count
+synchronised,read_sizes,1,2987
+synchronised,read_sizes,32,2987
+synchronised,read_sizes,33,16
+synchronised,frames_per_read,0,0
+synchronised,frames_per_read,1,2987
+synchronised,frames_per_read,2,2987
+synchronised,frames_per_read,3,16
+synchronised,reads_per_complete_cycle,1,16
+synchronised,reads_per_complete_cycle,2,2987

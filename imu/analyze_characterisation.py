@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Analyze WIT UART arrival timing from Experiment 1–3 USB serial captures."""
+"""Analyze USB serial arrival timing and LinuxPTP clock offsets from WIT IMU captures."""
 
 import argparse
 from bisect import bisect_left
@@ -8,12 +8,23 @@ import csv
 from dataclasses import dataclass
 from itertools import pairwise
 import json
+from math import sqrt
 from pathlib import Path
+import re
 from statistics import fmean, linear_regression, stdev
 
-from run_characterisation import BASELINE, FRAME_SIZE, clock_ms, frames, packet_types
+from run_characterisation import BASELINE, CAPTURE_DIRECTORY, FRAME_SIZE, PTP_SERVICES, clock_ms, frames, packet_types
 
 DAY_MS = 86_400_000
+JOURNAL_PREFIX = re.compile(r'^.*?\b(?:ptp4l|phc2sys)\[[\d.]+\]:\s*(?:\[[^]]+\]\s*)?')
+PTP_OFFSET = {
+    'ptp4l': re.compile(r'^master offset\s+([+-]?\d+)\s+(s\d+)\b'),
+    'phc2sys': re.compile(r'^CLOCK_REALTIME phc offset\s+([+-]?\d+)\s+(s\d+)\b'),
+}
+PTP_SUMMARY = {
+    'ptp4l': re.compile(r'^rms\s+(\d+)\s+max\s+(\d+)\b'),
+    'phc2sys': re.compile(r'^CLOCK_REALTIME rms\s+(\d+)\s+max\s+(\d+)\b'),
+}
 
 
 @dataclass(frozen=True)
@@ -23,15 +34,17 @@ class Run:
     rate_hz: int
     mask: int
     path: Path
+    capture_window_ns: tuple[int, int] | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Frame:
     offset: int
     data: bytes
     read_index: int
     raw_ns: int
     host_ns: int
+    realtime_ns: int | None = None
 
     @property
     def kind(self):
@@ -42,10 +55,13 @@ def load_reads(path):
     stream = bytearray()
     ends, times = [], []
     with path.open(newline='') as file:
-        for row in csv.DictReader(file):
+        reader = csv.DictReader(file)
+        has_realtime = 'host_realtime_ns' in (reader.fieldnames or ())
+        for row in reader:
             stream.extend(bytes.fromhex(row['bytes_hex']))
             ends.append(len(stream))
-            times.append((int(row['host_monotonic_raw_ns']), int(row['host_monotonic_ns'])))
+            times.append((int(row['host_monotonic_raw_ns']), int(row['host_monotonic_ns']),
+                          int(row['host_realtime_ns']) if has_realtime else None))
     if any(a[0] >= b[0] or a[1] >= b[1] for a, b in pairwise(times)):
         raise ValueError(f'Unordered host read timestamps in {path}')
     decoded = []
@@ -69,6 +85,34 @@ def distribution(values):
     return dict(n=len(ordered), min=ordered[0], median=percentile(ordered, 0.5),
                 p95=percentile(ordered, 0.95), p99=percentile(ordered, 0.99),
                 max=ordered[-1], mean=fmean(ordered), sd=stdev(ordered) if len(ordered) > 1 else None)
+
+
+def ptp_statistics(path, service, window_ns):
+    start_ns, end_ns = window_ns
+    offsets, servo_states, summaries = [], Counter(), []
+    with path.open() as journal:
+        for line in journal:
+            entry = json.loads(line)
+            stamp_ns = int(entry['__MONOTONIC_TIMESTAMP']) * 1000
+            message = entry.get('MESSAGE')
+            if not start_ns <= stamp_ns < end_ns or not isinstance(message, str):
+                continue
+            message = JOURNAL_PREFIX.sub('', message)
+            if match := PTP_OFFSET[service].match(message):
+                offsets.append(int(match[1]))
+                servo_states[match[2]] += 1
+            elif match := PTP_SUMMARY[service].match(message):
+                summaries.append((int(match[1]), int(match[2])))
+    absolute = sorted(map(abs, offsets))
+    return dict(samples=len(offsets), servo_states=dict(servo_states),
+                mean_offset_ns=fmean(offsets) if offsets else None,
+                rms_offset_ns=sqrt(fmean(offset * offset for offset in offsets)) if offsets else None,
+                p95_absolute_offset_ns=percentile(absolute, 0.95) if absolute else None,
+                p99_absolute_offset_ns=percentile(absolute, 0.99) if absolute else None,
+                max_absolute_offset_ns=absolute[-1] if absolute else None,
+                summary_windows=len(summaries),
+                summary_window_rms_ns=distribution(rms for rms, _ in summaries),
+                summary_max_absolute_offset_ns=max((peak for _, peak in summaries), default=None))
 
 
 def cycle_groups(decoded, expected):
@@ -102,7 +146,7 @@ def fit_ppm(host, chip):
     return (linear_regression(host, chip).slope - 1) * 1e6
 
 
-def clock_statistics(time_frames, target_ms):
+def clock_statistics(time_frames, target_ms, realtime_backward_reads=0):
     valid = [frame for frame in time_frames if frame.data[5] < 24 and frame.data[6] < 60
              and frame.data[7] < 60 and int.from_bytes(frame.data[8:10], 'little') < 1000]
     if len(valid) < 2:
@@ -123,15 +167,21 @@ def clock_statistics(time_frames, target_ms):
             hi = bisect_left(raw_ms, lo_ms + 30_000)
             if hi - lo > 1 and raw_ms[hi - 1] - raw_ms[lo] > 29_000:
                 block_fits.append(fit_ppm(raw_ms[lo:hi], chip_ms[lo:hi]))
-    return dict(invalid_time_fields=len(time_frames) - len(valid), steps_ms=dict(sorted(Counter(steps).items())),
-                expected_step_ms=target_ms, repeated_steps=steps.count(0), backward_steps=backwards,
-                irregular_steps=sum(step != target_ms for step in steps),
-                extra_periods=sum(step // target_ms - 1 for step in steps if step > target_ms and step % target_ms == 0),
-                seconds=raw_ms[-1] / 1000, elapsed_device_ms=chip_ms[-1], lead_ms=chip_ms[-1] - raw_ms[-1],
-                raw_ppm=None if backwards else fit_ppm(raw_ms, chip_ms),
-                monotonic_ppm=None if backwards else fit_ppm(host_ms, chip_ms),
-                block_raw_ppm=block_fits,
-                dates=dict(Counter(f.data[2:5].hex() for f in valid)))
+    stats = dict(invalid_time_fields=len(time_frames) - len(valid), steps_ms=dict(sorted(Counter(steps).items())),
+                 expected_step_ms=target_ms, repeated_steps=steps.count(0), backward_steps=backwards,
+                 irregular_steps=sum(step != target_ms for step in steps),
+                 extra_periods=sum(step // target_ms - 1 for step in steps if step > target_ms and step % target_ms == 0),
+                 seconds=raw_ms[-1] / 1000, elapsed_device_ms=chip_ms[-1], lead_ms=chip_ms[-1] - raw_ms[-1],
+                 raw_ppm=None if backwards else fit_ppm(raw_ms, chip_ms),
+                 monotonic_ppm=None if backwards else fit_ppm(host_ms, chip_ms),
+                 block_raw_ppm=block_fits,
+                 dates=dict(Counter(f.data[2:5].hex() for f in valid)))
+    if valid[0].realtime_ns is not None:
+        stats['realtime_ppm'] = None
+        if not (backwards or realtime_backward_reads):
+            realtime_ms = [(f.realtime_ns - valid[0].realtime_ns) / 1e6 for f in valid]
+            stats['realtime_ppm'] = fit_ppm(realtime_ms, chip_ms)
+    return stats
 
 
 def packet_timing(decoded, cycles, period_ms):
@@ -180,8 +230,23 @@ def analyze(run):
     multi_read = sum(count for count in read_completed.values() if count > 1)
     cycle_reads = Counter(len({frame.read_index for frame in cycle}) for cycle in cycles)
     skipped, failures = interior_damage(stream, decoded)
-    rate = (len(timer) - 1) / (delay_ms(timer[0], timer[-1]) / 1000) if len(timer) > 1 else None
-    return dict(
+    timer_span_ms = delay_ms(timer[0], timer[-1]) if len(timer) > 1 else 0
+    rate = (len(timer) - 1) / (timer_span_ms / 1000) if timer_span_ms else None
+    realtime_backward_reads = 0
+    realtime = None
+    if times[0][2] is not None:
+        max_change_ns = 0
+        for (_, monotonic_a, realtime_a), (_, monotonic_b, realtime_b) in pairwise(times):
+            realtime_backward_reads += realtime_b < realtime_a
+            max_change_ns = max(max_change_ns, abs((realtime_b - realtime_a) - (monotonic_b - monotonic_a)))
+        realtime = dict(first_read_ns=times[0][2], last_read_ns=times[-1][2],
+                        backward_reads=realtime_backward_reads, max_realtime_monotonic_delta_change_ns=max_change_ns)
+    ptp = {}
+    if run.capture_window_ns is not None:
+        for service in PTP_SERVICES:
+            path = run.path.parent / f'{service}.jsonl'
+            ptp[service] = ptp_statistics(path, service, run.capture_window_ns) if path.is_file() else None
+    row = dict(
         case=run.case, baud=run.baud, configured_hz=run.rate_hz, mask=f'0x{run.mask:04X}', file=run.path.name,
         capture_s=(times[-1][0] - times[0][0]) / 1e9, time_frame_hz=rate, bytes=len(stream),
         valid_frames=len(decoded), complete_cycles=len(cycles), interior_incomplete_cycles=incomplete,
@@ -194,7 +259,12 @@ def analyze(run):
         reads=len(ends), read_sizes=dict(sorted(read_sizes.items())),
         frames_per_read=dict(sorted(batching.items())), frames_in_shared_reads_pct=100 * multi_read / len(decoded),
         reads_per_complete_cycle=dict(sorted(cycle_reads.items())),
-        clock=clock_statistics(timer, target_ms))
+        clock=clock_statistics(timer, target_ms, realtime_backward_reads))
+    if realtime is not None:
+        row['host_realtime'] = realtime
+    if ptp:
+        row['ptp'] = ptp
+    return row
 
 
 def write_csvs(directory, rows):
@@ -206,7 +276,7 @@ def write_csvs(directory, rows):
                           'median_interval_ms', 'p95_abs_jitter_ms', 'p99_abs_jitter_ms',
                           'max_abs_jitter_ms', 'uart_first_to_last_ms', 'median_cycle_span_ms',
                           'p99_cycle_span_ms', 'serial_reads', 'frames_in_shared_reads_pct',
-                          'raw_clock_ppm', 'monotonic_clock_ppm', 'end_lead_ms'))
+                          'raw_clock_ppm', 'monotonic_clock_ppm', 'end_lead_ms', 'realtime_clock_ppm'))
         for row in rows:
             timer = row['per_type'].get('50', {})
             jitter = timer.get('jitter_ms', {})
@@ -219,7 +289,7 @@ def write_csvs(directory, rows):
                               jitter.get('p95'), jitter.get('p99'), jitter.get('max'), row['uart_first_to_last_ms'],
                               row['cycle_span_ms']['median'], row['cycle_span_ms']['p99'], row['reads'],
                               row['frames_in_shared_reads_pct'], clock.get('raw_ppm'),
-                              clock.get('monotonic_ppm'), clock.get('lead_ms')))
+                              clock.get('monotonic_ppm'), clock.get('lead_ms'), clock.get('realtime_ppm')))
 
     with (directory / 'packet_intervals.csv').open('w', newline='') as handle:
         csv_out = csv.writer(handle)
@@ -250,23 +320,32 @@ def write_csvs(directory, rows):
 
 def load_runs(directory, baseline):
     events = [json.loads(line) for line in (directory / 'session.jsonl').read_text().splitlines()]
-    completed = {event['case'] for event in events if event['event'] == 'complete'}
-    runs = [Run('2A', 9600, 10, BASELINE[0], baseline)]
+    completed = {event['case']: event for event in events if event['event'] == 'complete'}
+    runs = []
+    if any(event['event'] == 'baud_probe' for event in events):
+        runs.append(Run('2A', 9600, 10, BASELINE[0], baseline))
     for event in events:
         if event['event'] == 'start' and event['case'] in completed:
-            runs.append(Run(event['case'], event['baud'], event['rate_hz'], event['mask'], directory / event['file']))
+            result = completed[event['case']]
+            window = None
+            if 'start_monotonic_ns' in result:
+                window = (result['start_monotonic_ns'], result['end_monotonic_ns'])
+            runs.append(Run(event['case'], event['baud'], event['rate_hz'], event['mask'], directory / event['file'], window))
     return runs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--directory', type=Path, default=Path('imu/experiments_2_3'))
+    parser.add_argument('--directory', type=Path, default=CAPTURE_DIRECTORY)
     parser.add_argument('--baseline', type=Path, default=Path('imu/experiment_1_usb_reads.csv'))
     parser.add_argument('--output', type=Path, help='directory for analysis tables, defaults to the capture directory')
     args = parser.parse_args()
     output = args.output or args.directory
     output.mkdir(parents=True, exist_ok=True)
-    rows = [analyze(run) for run in load_runs(args.directory, args.baseline)]
+    runs = load_runs(args.directory, args.baseline)
+    if not runs:
+        parser.error(f'No completed captures in {args.directory}')
+    rows = [analyze(run) for run in runs]
     write_csvs(output, rows)
     (output / 'metrics.json').write_text(json.dumps(rows, indent=2) + '\n')
     print(f'Analyzed {len(rows)} completed captures in {output}')

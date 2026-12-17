@@ -1,0 +1,22 @@
+{"time": "2026-12-17T16:51:47.314103+13:00", "event": "ptp_preflight", "service": "ptp4l", "active": true, "journal_entries": 20, "status_file": "ptp4l_status.txt", "journal_file": "ptp4l_recent.jsonl", "journal_error": ""}
+{"time": "2026-12-17T16:51:47.329316+13:00", "event": "ptp_preflight", "service": "phc2sys", "active": true, "journal_entries": 20, "status_file": "phc2sys_status.txt", "journal_file": "phc2sys_recent.jsonl", "journal_error": ""}
+{"time": "2026-12-17T16:51:47.983730+13:00", "event": "initial", "baud": 9600, "settings": [607, 6, 2], "firmware_version": 18182, "host": "fu-13"}
+{"time": "2026-12-17T16:51:49.101077+13:00", "event": "start", "case": "synchronised", "baud": 921600, "rate_hz": 200, "mask": 7, "target_s": 900.0, "file": "usb_reads.csv"}
+{"time": "2026-12-17T16:52:49.103182+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 60, "reads": 23983, "received_bytes": 396396}
+{"time": "2026-12-17T16:53:49.102019+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 120, "reads": 47839, "received_bytes": 792759}
+{"time": "2026-12-17T16:54:49.105010+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 180, "reads": 71720, "received_bytes": 1189187}
+{"time": "2026-12-17T16:55:49.101962+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 240, "reads": 95573, "received_bytes": 1585551}
+{"time": "2026-12-17T16:56:49.101370+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 300, "reads": 119505, "received_bytes": 1981946}
+{"time": "2026-12-17T16:57:49.102840+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 360, "reads": 143512, "received_bytes": 2378342}
+{"time": "2026-12-17T16:58:49.104364+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 420, "reads": 167510, "received_bytes": 2774738}
+{"time": "2026-12-17T16:59:49.101676+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 480, "reads": 191503, "received_bytes": 3171102}
+{"time": "2026-12-17T17:00:49.103283+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 540, "reads": 215516, "received_bytes": 3567563}
+{"time": "2026-12-17T17:01:49.104181+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 600, "reads": 239527, "received_bytes": 3963992}
+{"time": "2026-12-17T17:02:49.101885+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 660, "reads": 263544, "received_bytes": 4360388}
+{"time": "2026-12-17T17:03:49.103056+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 720, "reads": 287548, "received_bytes": 4756818}
+{"time": "2026-12-17T17:04:49.101658+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 780, "reads": 311556, "received_bytes": 5153247}
+{"time": "2026-12-17T17:05:49.102135+13:00", "event": "progress", "case": "synchronised", "elapsed_s": 840, "reads": 335574, "received_bytes": 5549675}
+{"time": "2026-12-17T17:06:49.631085+13:00", "event": "complete", "case": "synchronised", "elapsed_s": 900.000260349, "reads": 359595, "received_bytes": 5946072, "start_monotonic_ns": 3622315594250, "end_monotonic_ns": 4522315854599, "reliable": true, "frames": 540552, "interior_skipped_bytes": 0, "order_errors": 0, "irregular_time_steps": 0, "approx_hz": 200.20831365350165, "final_settings": [7, 11, 9]}
+{"time": "2026-12-17T17:06:51.411068+13:00", "event": "restored", "baud": 9600, "settings": [607, 6, 2]}
+{"time": "2026-12-17T17:06:51.435174+13:00", "event": "ptp_exported", "service": "ptp4l", "file": "ptp4l.jsonl"}
+{"time": "2026-12-17T17:06:51.455243+13:00", "event": "ptp_exported", "service": "phc2sys", "file": "phc2sys.jsonl"}
